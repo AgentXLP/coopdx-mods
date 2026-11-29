@@ -187,56 +187,58 @@ local function update()
         end
     end
 
-    local minutes = if_then_else(is_static_skybox(skybox), 12, get_time_minutes())
-
     local actSelector = obj_get_first_with_behavior_id(id_bhvActSelector)
-    if actSelector ~= nil or not show_day_night_cycle() then
+    if actSelector ~= nil then
         reset_lighting()
         return
     end
 
-    -- calculate lighting color
     local color = COLOR_DAY
     local ambientColor = COLOR_AMBIENT_DAY
     local dir = DIR_BRIGHT
     local fogColor = COLOR_DAY
     local fogIntensity = FOG_INTENSITY_NORMAL
-    if minutes >= HOUR_SUNRISE_START and minutes <= HOUR_SUNRISE_END then
-        local t = (minutes - HOUR_SUNRISE_START) / HOUR_SUNRISE_DURATION
-        color = color_lerp(COLOR_NIGHT, COLOR_SUNRISE, t)
-        ambientColor = color_lerp(COLOR_AMBIENT_NIGHT, COLOR_AMBIENT_SUNRISE, t)
-        dir = math_lerp(DIR_DARK, DIR_BRIGHT, t)
-        fogColor = color_lerp(FOG_COLOR_NIGHT, COLOR_SUNRISE, t)
-        fogIntensity = math_lerp(FOG_INTENSITY_DENSE, FOG_INTENSITY_NORMAL, t)
-    elseif minutes >= HOUR_SUNRISE_END and minutes <= HOUR_DAY_START then
-        local t = (minutes - HOUR_SUNRISE_END) / HOUR_SUNRISE_DURATION
-        color = color_lerp(COLOR_SUNRISE, COLOR_DAY, t)
-        ambientColor = color_lerp(COLOR_AMBIENT_SUNRISE, COLOR_AMBIENT_DAY, t)
-        dir = DIR_BRIGHT
-        fogColor = color
-        fogIntensity = FOG_INTENSITY_NORMAL
-    elseif minutes >= HOUR_SUNSET_START and minutes <= HOUR_SUNSET_END then
-        local t = (minutes - HOUR_SUNSET_START) / HOUR_SUNSET_DURATION
-        color = color_lerp(COLOR_DAY, COLOR_SUNSET, t)
-        ambientColor = color_lerp(COLOR_AMBIENT_DAY, COLOR_AMBIENT_SUNSET, t)
-        dir = math_lerp(DIR_BRIGHT, DIR_DARK, t)
-        fogColor = color
-        fogIntensity = FOG_INTENSITY_NORMAL
-    elseif minutes >= HOUR_SUNSET_END and minutes <= HOUR_NIGHT_START then
-        local t = (minutes - HOUR_SUNSET_END) / HOUR_SUNSET_DURATION
-        color = color_lerp(COLOR_SUNSET, COLOR_NIGHT, t)
-        ambientColor = color_lerp(COLOR_AMBIENT_SUNSET, COLOR_AMBIENT_NIGHT, t)
-        dir = DIR_DARK
-        fogColor = color_lerp(COLOR_SUNSET, FOG_COLOR_NIGHT, t)
-        fogIntensity = math_lerp(FOG_INTENSITY_NORMAL, FOG_INTENSITY_DENSE, t)
-    elseif minutes > HOUR_NIGHT_START or minutes < HOUR_SUNRISE_START then
-        color = COLOR_NIGHT
-        ambientColor = COLOR_AMBIENT_NIGHT
-        dir = DIR_DARK
-        fogColor = FOG_COLOR_NIGHT
-        fogIntensity = FOG_INTENSITY_DENSE
+
+    -- calculate lighting color
+    if show_day_night_cycle() then
+        local minutes = if_then_else(is_static_skybox(skybox), 12, get_time_minutes())
+        if minutes >= HOUR_SUNRISE_START and minutes <= HOUR_SUNRISE_END then
+            local t = (minutes - HOUR_SUNRISE_START) / HOUR_SUNRISE_DURATION
+            color = color_lerp(COLOR_NIGHT, COLOR_SUNRISE, t)
+            ambientColor = color_lerp(COLOR_AMBIENT_NIGHT, COLOR_AMBIENT_SUNRISE, t)
+            dir = math_lerp(DIR_DARK, DIR_BRIGHT, t)
+            fogColor = color_lerp(FOG_COLOR_NIGHT, COLOR_SUNRISE, t)
+            fogIntensity = math_lerp(FOG_INTENSITY_DENSE, FOG_INTENSITY_NORMAL, t)
+        elseif minutes >= HOUR_SUNRISE_END and minutes <= HOUR_DAY_START then
+            local t = (minutes - HOUR_SUNRISE_END) / HOUR_SUNRISE_DURATION
+            color = color_lerp(COLOR_SUNRISE, COLOR_DAY, t)
+            ambientColor = color_lerp(COLOR_AMBIENT_SUNRISE, COLOR_AMBIENT_DAY, t)
+            dir = DIR_BRIGHT
+            fogColor = color
+            fogIntensity = FOG_INTENSITY_NORMAL
+        elseif minutes >= HOUR_SUNSET_START and minutes <= HOUR_SUNSET_END then
+            local t = (minutes - HOUR_SUNSET_START) / HOUR_SUNSET_DURATION
+            color = color_lerp(COLOR_DAY, COLOR_SUNSET, t)
+            ambientColor = color_lerp(COLOR_AMBIENT_DAY, COLOR_AMBIENT_SUNSET, t)
+            dir = math_lerp(DIR_BRIGHT, DIR_DARK, t)
+            fogColor = color
+            fogIntensity = FOG_INTENSITY_NORMAL
+        elseif minutes >= HOUR_SUNSET_END and minutes <= HOUR_NIGHT_START then
+            local t = (minutes - HOUR_SUNSET_END) / HOUR_SUNSET_DURATION
+            color = color_lerp(COLOR_SUNSET, COLOR_NIGHT, t)
+            ambientColor = color_lerp(COLOR_AMBIENT_SUNSET, COLOR_AMBIENT_NIGHT, t)
+            dir = DIR_DARK
+            fogColor = color_lerp(COLOR_SUNSET, FOG_COLOR_NIGHT, t)
+            fogIntensity = math_lerp(FOG_INTENSITY_NORMAL, FOG_INTENSITY_DENSE, t)
+        elseif minutes > HOUR_NIGHT_START or minutes < HOUR_SUNRISE_START then
+            color = COLOR_NIGHT
+            ambientColor = COLOR_AMBIENT_NIGHT
+            dir = DIR_DARK
+            fogColor = FOG_COLOR_NIGHT
+            fogIntensity = FOG_INTENSITY_DENSE
+        end
+        fogColor = color_lerp(fogColor, ambientColor, 0.5)
     end
-    fogColor = color_lerp(fogColor, ambientColor, 0.5)
 
     local overrideColor = dnc_call_hook(DNC_HOOK_SET_LIGHTING_COLOR, table_clone(color))
     if overrideColor ~= nil and type(overrideColor) == "table" then color = overrideColor end
