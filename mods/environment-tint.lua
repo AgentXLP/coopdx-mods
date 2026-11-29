@@ -141,6 +141,7 @@ end
 
 --- [DNC Only] Gets the level between 0.0 and 1.0 that the environment tint should be at based on the time
 local function get_tint_intensity()
+    if not _G.dayNightCycleApi.show_day_night_cycle() then return 1.0 end
     local minutes = _G.dayNightCycleApi.get_time_minutes()
 
     local t = 0.0
