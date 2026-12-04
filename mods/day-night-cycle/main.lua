@@ -15,6 +15,7 @@ local og_set_vertex_color = set_vertex_color
 local init = false
 local timeModifier = 0
 local displayTime = mod_storage_load_bool_2("display_time")
+local syncStart = mod_storage_load_bool("sync_start")
 
 local sLuaLightingDir          = gVec3fZero()
 
@@ -519,6 +520,20 @@ local function on_sync_sun_command()
     update_mod_menu_element_checkbox(modMenuSyncSun, syncSun)
 end
 
+local function on_sync_start_command()
+    if dayNightCycleApi.lockTime then
+        play_sound(SOUND_MENU_CAMERA_BUZZ, gGlobalSoundSource)
+        djui_chat_message_create("\\#ffa0a0\\[Day Night Cycle] The Day Night Cycle settings have been locked by another mod.")
+        return
+    end
+
+    syncStart = not syncStart
+    mod_storage_save_bool("sync_start", syncStart)
+    djui_chat_message_create("[Day Night Cycle] Sync time on start status: " .. on_or_off(syncStart))
+
+    update_mod_menu_element_checkbox(modMenuSyncStart, syncStart)
+end
+
 local function on_music_command()
     if dayNightCycleApi.lockTime then
         play_sound(SOUND_MENU_CAMERA_BUZZ, gGlobalSoundSource)
@@ -955,11 +970,14 @@ modMenuMusic = hook_mod_menu_checkbox("Night Time Music", playNightMusic, on_mus
 
 if network_is_server() then
     modMenuSyncSun = hook_mod_menu_checkbox("Use Real Life Sunrise/Sunset Times", syncSun, on_sync_sun_command)
+    modMenuSyncStart = hook_mod_menu_checkbox("Sync Time On Start", syncStart, on_sync_start_command)
 
     modMenuTimeScale = hook_mod_menu_slider("Time Scale: " .. gGlobalSyncTable.timeScale, gGlobalSyncTable.timeScale, 0, 20, on_set_time_scale)
     modMenuTimeModifier = hook_mod_menu_inputbox("Time Modifier", "0", 8, on_set_time_modifier)
     hook_mod_menu_button("Add To Time", on_add_hour)
     hook_mod_menu_button("Sync To Real Life Time", on_sync_command)
+
+    if syncStart then on_sync_command() end
 end
 
 hook_mod_menu_button("Query Time", on_query_command)
